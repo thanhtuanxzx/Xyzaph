@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>DOTO — Temp Upload</title>
+
+    <link rel="stylesheet" href="/static/css/styles.css" />
+    <!-- DOTO is a custom font; fallback to system sans -->
+    <style>
+      @font-face {
+        font-family: "DOTO";
+        src: local("DOTO"), local("Doto"), local("Doto-Bold");
+        font-weight: 700;
+        font-style: normal;
+      }
+
+      /* === Modal Styling === */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(15, 23, 42, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.22s ease-out, visibility 0.22s ease-out;
+      }
+
+      .modal-overlay.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .modal {
+        background: #020617;
+        color: #f5f5f5;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 480px;
+        padding: 0;
+        box-shadow: 0 22px 45px rgba(15, 23, 42, 0.75);
+        transform: scale(0.96) translateY(4px);
+        opacity: 0;
+        transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+      }
+
+      .modal-overlay.is-open .modal {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+      }
+
+      body.modal-open {
+        overflow: hidden;
+      }
+
+      .modal header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        background: rgba(15, 23, 42, 0.96);
+        color: #e5e7eb;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+      }
+
+      .modal header strong {
+        font-size: 1rem;
+      }
+
+      #closeApi {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #e5e7eb;
+      }
+
+      .modal-body {
+        padding: 18px 18px 16px;
+        font-size: 0.95rem;
+        color: #e5e7eb;
+      }
+
+      .modal-body p {
+        margin: 6px 0;
+      }
+
+      .modal-body strong {
+        color: #f9fafb;
+      }
+
+      .modal-body code {
+        background: rgba(15, 23, 42, 0.9);
+        padding: 2px 6px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        color: #e5e7eb;
+      }
+
+      .curl {
+        margin: 14px 0;
+        background: #020617;
+        border-radius: 10px;
+        padding: 12px 12px 10px;
+        position: relative;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+      }
+
+      .curl label {
+        display: block;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #9ca3af;
+        margin-bottom: 6px;
+      }
+
+      .curl pre {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        font-size: 0.82rem;
+        margin: 0 0 8px 0;
+        padding: 8px 10px;
+        background: #020617;
+        color: #e5e7eb;
+        border-radius: 8px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+      }
+
+      .curl button {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 0.8rem;
+      }
+
+      .dev {
+        margin-top: 14px;
+        text-align: center;
+      }
+
+      .dev strong {
+        color: #f9fafb;
+      }
+
+      .dev .muted {
+        color: #9ca3af;
+        font-size: 0.8rem;
+      }
+
+      /* Options section styling */
+      .upload-options {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px dashed rgba(148, 163, 184, 0.3);
+      }
+      
+      .option-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+      
+      .option-group label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      
+      .option-select {
+        background: rgba(15, 23, 42, 0.5);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        border-radius: 8px;
+        color: #f1f5f9;
+        padding: 8px 10px;
+        font-size: 0.9rem;
+        width: 100%;
+        cursor: pointer;
+        transition: border-color 0.2s;
+      }
+      
+      .option-select:focus {
+        outline: none;
+        border-color: #3b82f6;
+      }
+      
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="theme-light">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">DOTO</div>
+        <div class="meta">
+          <button id="apiBtn" class="icon-btn" title="API & Developer">
+            /&gt;
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="upload-card" id="uploadCard">
+          <div class="placeholder" id="placeholder">
+            <img
+              src="/static/images/placeholder.gif"
+              alt="placeholder"
+              class="placeholder-gif"
+            />
+            <div class="placeholder-text">
+              <strong>Drop a file or tap to upload</strong>
+              <small>Files expire ~7 days • max 30GB</small>
+            </div>
+            <input id="fileInput" type="file" class="file-input" />
+          </div>
+
+          <div class="preview" id="preview" hidden>
+            <div class="preview-left">
+              <div id="previewThumb" class="preview-thumb"></div>
+            </div>
+            <div class="preview-right">
+              <div id="previewName" class="filename"></div>
+              <div id="previewSize" class="filesize"></div>
+              <div class="progress-wrap">
+                <progress id="uploadProgress" value="0" max="100"></progress>
+                <div id="progressText" class="progress-text"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="upload-options">
+            <div class="option-group">
+              <label for="expireSelect">Expiration</label>
+              <select id="expireSelect" class="option-select">
+                <option value="3600">1 Hour</option>
+                <option value="86400">1 Day</option>
+                <option value="604800" selected>7 Days</option>
+                <option value="2592000">30 Days</option>
+                <option value="0">Never (Infinite)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="history" id="historySection">
+          <div class="history-header">
+            <strong>Recent uploads</strong>
+            <button id="clearHistory" class="link-btn">Clear</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+      </main>
+
+      <footer class="sticky-footer">
+        <div class="left">
+          <button id="uploadBtn" class="big-btn">Upload</button>
+        </div>
+        <div class="right actions">
+          <button id="copyBtn" class="small-btn" title="Copy link">Copy</button>
+          <button id="viewBtn" class="small-btn" title="View">View</button>
+          <button id="dlBtn" class="small-btn" title="Download">
+            Download
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- API modal -->
+    <div id="apiModal" class="modal-overlay">
+      <div class="modal">
+        <header>
+          <strong>API & Developer</strong>
+          <button id="closeApi" class="icon-btn">✕</button>
+        </header>
+        <div class="modal-body">
+          <p>
+            <strong>Version:</strong>
+            <span id="apiVersion">{{ api_version }}</span>
+          </p>
+          <p><strong>Upload endpoint:</strong> <code>/api/upload</code></p>
+          <p><strong>Max size:</strong> <code>{{ max_bytes }} bytes</code></p>
+          <p><strong>Expiry:</strong> ~{{ expire_seconds }} seconds</p>
+          <div class="curl">
+            <label>cURL example</label>
+            <pre id="curlExample">
+curl -X POST -F "file=@/path/to/file" https://your-space-url/api/upload</pre
+            >
+            <button id="copyCurl" class="link-btn">Copy</button>
+          </div>
+          <hr />
+          <div class="dev">
+            <small>Made by <strong>Thanh Tuan</strong></small
+            ><br />
+            <small class="muted"
+              >Files are public to anyone with the link. Avoid sensitive
+              uploads.</small
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // inject server values for max size / expire as JS constants
+      window.APP_CONFIG = {
+        API_VERSION: "{{ api_version }}",
+        MAX_BYTES: {{ max_bytes }},
+        EXPIRE_SECONDS: {{ expire_seconds }}
+      }
+    </script>
+    <script src="/static/js/app.js"></script>
+  </body>
+</html>
